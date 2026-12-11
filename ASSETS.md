@@ -18,3 +18,7 @@ Use case: illustration-story. Asset: background for glamorous Beverly Hills mobi
 
 Use case: illustration-story. Asset: transparent character sprite for a glamorous Beverly Hills narrative mobile game. One fictional adult female celebrity in her 30s, warm brown skin, expressive dark eyes, glossy shoulder-length black bob, champagne silk one-shoulder evening dress, small emerald earrings. Waist-up portrait, body facing camera turned slightly left, amused warm confident smile, right hand resting naturally on waist, left arm relaxed, anatomically correct. Stylish hand-painted 2D editorial animation character, elegant linework and softly shaded forms, sophisticated not chibi, coral gold light, no resemblance to any real person. Full head and torso within frame with space at edges. No text, no background objects. Genuinely transparent background.
 
+
+## 网页交付编码
+
+三张场景 PNG 保留原件，并转换为相同尺寸的 JPEG（质量 78）供网页加载。没有裁切或改变画面内容。
