@@ -1,0 +1,19 @@
+const assert=require('node:assert/strict');const G=require('../engine.js');let count=0;
+function test(name,fn){fn();console.log('PASS '+name);count++;}
+function toNails(s,identity='honest'){for(const id of ['start',identity])assert(G.act(s,id));G.observe(s,'dress');G.observe(s,'dog');assert(G.act(s,'ready'));assert(G.act(s,'listen'));}
+function polish(s,color='rose',deco=true){for(let i=0;i<5;i++)for(let j=0;j<3;j++)assert(G.paint(s,i,color));if(color==='pink'){for(let i=0;i<5;i++)G.decorate(s,i,'pearl');}else if(deco)G.decorate(s,3,'gold');assert(G.act(s,'finish'));G.act(s,'next');}
+function play(opts={}){let s=G.fresh(12345);toNails(s,opts.identity);polish(s,opts.color);G.act(s,opts.claim||'credit');G.act(s,'continue');G.observe(s,'guest');G.observe(s,'pool');G.act(s,'join');G.act(s,opts.sponsor||'review');G.act(s,'continue');G.act(s,opts.crisis||'report');G.act(s,opts.proof||'receipt');G.act(s,'continue');G.act(s,'save');return s;}
+test('全章主路线可完成并获得邀请',()=>{let s=play();assert.equal(s.stage,'ending');assert.equal(G.result(s).key,'invite');assert(G.valid(s));});
+test('低评价作品仍能走完整章',()=>{let s=play({color:'pink'});assert.equal(s.stage,'ending');assert.equal(G.result(s).key,'repair');});
+test('冒名坚持到底会被拆穿',()=>{let s=play({identity:'bluff',claim:'claim',proof:'double'});assert.equal(G.result(s).key,'exposed');});
+test('误会可主动澄清，不会强制失败',()=>{let s=play({identity:'bluff',claim:'correct'});assert.equal(G.result(s).key,'invite');});
+test('甩锅会失去机会',()=>{assert.equal(G.result(play({crisis:'scapegoat'})).key,'closed');});
+test('先冒名后道歉可以补救',()=>{assert.equal(G.result(play({identity:'bluff',claim:'claim',proof:'apologize'})).key,'repair');});
+test('重入结算和事件不能重复领钱或改行情',()=>{let s=G.fresh(2);toNails(s);polish(s);let cash=s.cash;assert(!G.act(s,'finish'));assert.equal(s.cash,cash);G.act(s,'credit');let prices=s.stocks.map(v=>v.price);assert(!G.advanceMarket(s,1));assert.deepEqual(prices,s.stocks.map(v=>v.price));});
+test('部分美甲序列化可恢复，换色会重置该指覆盖',()=>{let s=G.fresh(3);toNails(s);G.paint(s,2,'rose');G.paint(s,2,'rose');s=JSON.parse(JSON.stringify(s));assert(G.valid(s));assert.equal(s.nails[2].coats,2);G.paint(s,2,'wine');assert.equal(s.nails[2].coats,1);assert(!G.act(s,'finish'));});
+test('买卖的本金、均价与盈亏守恒',()=>{let s=G.fresh(4);toNails(s);polish(s);G.act(s,'credit');let before=G.worth(s),p=s.stocks[0].price;assert(G.trade(s,'glow','buy',3).ok);assert.equal(G.worth(s),before);assert.equal(s.stocks[0].cost,p*3);assert(G.trade(s,'glow','sell',1).ok);assert.equal(s.stocks[0].cost,p*2);assert.equal(s.stocks[0].realized,0);assert.equal(G.worth(s),before);assert(!G.trade(s,'glow','buy',1.1).ok);assert(!G.trade(s,'glow','sell',99).ok);});
+test('全仓后退推广款保留债务，不会负现金坏档',()=>{let s=G.fresh(5);toNails(s);polish(s);G.act(s,'credit');G.act(s,'continue');G.observe(s,'guest');G.observe(s,'pool');G.act(s,'join');G.act(s,'sign');for(const st of s.stocks)G.trade(s,st.id,'buy',Math.floor(s.cash/st.price));G.act(s,'continue');G.act(s,'report');assert(s.debt>0);assert.equal(s.cash,0);assert(G.valid(s));G.act(s,'receipt');let v=s.stocks.find(v=>v.qty);G.trade(s,v.id,'sell',v.qty);assert.equal(s.debt,0);assert(G.valid(s));});
+test('无效阶段和交易数量不会改变状态',()=>{let s=G.fresh(6),before=JSON.stringify(s);assert(!G.trade(s,'glow','buy',1).ok);assert(!G.act(s,'finish'));assert(!G.paint(s,0,'rose'));assert.equal(JSON.stringify(s),before);});
+test('不同股票历史与黑天鹅行情独立，重载不重掷',()=>{for(let seed=1;seed<=100;seed++){let a=G.fresh(seed),b=G.fresh(seed);assert.deepEqual(a.stocks,b.stocks);G.advanceMarket(a,1);G.advanceMarket(a,2);assert(a.stocks[0].price<a.stocks[0].history.at(-1).open);assert(a.stocks[2].price>a.stocks[2].history.at(-1).open);assert.notDeepEqual(a.stocks[0].history,a.stocks[1].history);}});
+test('损坏存档会被拒绝',()=>{assert(!G.valid({schema:1}));let s=G.fresh(1);s.nails[0].coats=99;assert(!G.valid(s));});
+console.log(count+' tests passed');
